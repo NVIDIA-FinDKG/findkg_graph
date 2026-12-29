@@ -17,19 +17,42 @@
 | `neo4j/` | Docker 설정과 접속 정보 |
 | `logs/` | 실행 기록 (자동 생성, Git 제외) |
 
-적재에는 `data/Graph_data_neo4j/`의 `neo4j_nodes.csv`와 `neo4j_edges.csv`를 쓴다. 같은 폴더의 분리 파일 4개는 두 파일이 손상되지 않았는지 대조하는 데 쓰므로 지우지 않는다. `data/raw/Graph_data_neo4j/`는 받은 그대로의 원본이다.
+## 데이터
 
-CSV를 Excel에서 다시 저장하면 글자가 깨질 수 있다. 깨진 파일은 `check`에서 걸린다. S&P Capital IQ 라이선스 데이터이므로 Git과 외부 서비스에 올리지 않는다.
+**실제 CSV는 이 저장소에 없다.** S&P Capital IQ 라이선스 데이터이므로 따로 받아 프로젝트 루트의 `data/Graph_data_neo4j/`에 넣는다. Git과 외부 서비스에 올리지 않는다. 가상 데이터를 쓰는 테스트는 이 CSV 없이도 실행된다.
+
+| 파일 | 용도 |
+|---|---|
+| `neo4j_nodes.csv`, `neo4j_edges.csv` | 적재 |
+| `nodes.csv`, `node_features.csv`, `edges.csv`, `edge_features.csv` | 적재용 파일이 손상되지 않았는지 대조. 지우지 않는다 |
+
+CSV를 Excel에서 다시 저장하면 글자가 깨질 수 있다. 깨진 파일은 `check`에서 걸린다.
 
 ## 준비 (프로젝트 루트의 PowerShell에서)
+
+처음 한 번만 하면 된다. Python 3.13에서 확인했다.
+
+1. 가상환경을 만들고 패키지를 설치한다.
+
+```powershell
+python -m venv .venv
+```
 
 ```powershell
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+2. Neo4j에 적재하려면 접속 정보 파일을 만든다. 이미 `.env`가 있으면 덮어쓰므로 실행하지 않는다.
+
+```powershell
+Copy-Item work/graph/neo4j/.env.example work/graph/neo4j/.env
+```
+
+3. 만든 `work/graph/neo4j/.env`를 열어 `NEO4J_PASSWORD`를 8자 이상의 비밀번호로 바꾼다. 비밀번호는 Neo4j를 처음 켤 때 정해지므로 켜기 전에 바꾼다. `.env`는 Git에 올라가지 않는다.
+
 ## 실행 명령
 
-DB 없이 할 수 있는 것:
+DB 없이 할 수 있는 것 (`check`에는 실제 CSV가 필요하다):
 
 ```powershell
 .venv\Scripts\python.exe -m pytest work/graph/tests -v
@@ -39,7 +62,7 @@ DB 없이 할 수 있는 것:
 .venv\Scripts\python.exe work/graph/run.py check
 ```
 
-실제 적재 (코드 리뷰 이후. Docker Desktop을 켠 상태에서):
+실제 적재 (Docker Desktop을 켠 상태에서):
 
 ```powershell
 docker compose -f work/graph/neo4j/docker-compose.yml up -d --wait
@@ -96,6 +119,6 @@ docker compose -f work/graph/neo4j/docker-compose.test.yml down
 - 원본에서 행이 삭제됨
 - 저장된 데이터를 믿을 수 없음
 
-이런 상태는 전수 검증에서 "초과"나 "전체 개수" 실패로 드러난다. DB를 자동으로 지우는 기능은 없다. 재구축은 내용을 확인한 뒤 사람이 직접 결정한다.
+이런 상태는 전수 검증에서 "초과"나 "전체 노드 수" 실패로 드러난다. DB를 자동으로 지우는 기능은 없다. 재구축은 내용을 확인한 뒤 사람이 직접 결정한다.
 
 **전수 검증을 통과하기 전에는 그래프를 분석에 사용하지 않는다.**
