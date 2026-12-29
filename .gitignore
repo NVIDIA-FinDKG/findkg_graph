@@ -1,0 +1,18 @@
+.venv/
+.env
+__pycache__/
+.ipynb_checkpoints/
+
+# 라이선스 원본 데이터와 실행 로그
+data/
+work/graph/logs/
+.pytest_cache/
+
+# 공유하지 않는 파일
+HANDOFF.md
+docs/CIQ_data_request.md
+docs/review_gpt.md
+work/db_practice/
+_archive/
+KG_v5/
+.vscode/

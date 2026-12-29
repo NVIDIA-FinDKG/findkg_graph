@@ -1,0 +1,27 @@
+# MarketRipple 그래프 DB (Neo4j Community)
+# 접속 정보는 같은 폴더의 .env에서 읽어요
+name: marketripple-graph                     # PostgreSQL 실습용 컨테이너와 분리
+services:
+  neo4j:
+    image: neo4j:5.26-community              # 5.26 = LTS(장기 지원) 버전
+    container_name: marketripple-neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER}/${NEO4J_PASSWORD}"   # 볼륨이 처음 만들어질 때만 적용됨
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512m
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT}:7474"  # Neo4j Browser (웹 화면), 내 PC에서만 접속 가능
+      - "127.0.0.1:${NEO4J_BOLT_PORT}:7687"  # Bolt (Python 등이 접속하는 통로)
+    volumes:
+      - neo4j_data:/data                     # 컨테이너를 지워도 데이터는 이 볼륨에 남음
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  neo4j_data:

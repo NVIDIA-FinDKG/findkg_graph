@@ -1,0 +1,11 @@
+exchange_ticker,company_name,ciq_id,company_name_raw,is_sp500,gics_sector,gics_industry,country
+MOCKA:CHIP,Mock Chip Incorporated,900000001,Mock Chip Inc.,true,Information Technology,Semiconductors and Semiconductor Equipment,United States
+MOCKA:PHON,Mock Phone Corporation,900000002,Mock Phone Corp.,true,Information Technology,"Technology Hardware, Storage and Peripherals",United States
+MOCKA:AUTO,Mock Auto Incorporated,900000003,Mock Auto Inc.,true,Consumer Discretionary,Automobiles,United States
+MOCKA:BANK,Mock Bank Corporation,900000004,Mock Bank Corp.,true,Financials,Banks,United States
+MOCKA:DUAL,Mock Dual America Incorporated,900000005,Mock Dual America Inc.,false,Industrials,Machinery,United States
+MOCKB:DUAL,Mock Dual Asia Limited,900000006,Mock Dual Asia Ltd.,false,Materials,Chemicals,Japan
+MOCKB:NA,Mock North Atlantic Limited,900000007,Mock North Atlantic Ltd.,false,Industrials,Air Freight and Logistics,Canada
+MOCKB:LAND,Mock Land REIT,900000008,Mock Land REIT,false,Real Estate,Office REITs,Canada
+MOCKB:FAB,Mock Foundry Company,900000009,Mock Foundry Co.,false,Information Technology,Semiconductors and Semiconductor Equipment,Taiwan
+MOCKB:LONE,Mock Lonely Company,0900000010,Mock Lonely Co.,false,Utilities,Independent Power and Renewable Electricity Producers,Canada

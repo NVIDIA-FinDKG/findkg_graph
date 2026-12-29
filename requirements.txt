@@ -1,0 +1,14 @@
+requests
+pandas
+pyarrow
+openpyxl
+ipykernel
+tqdm
+beautifulsoup4
+lxml
+python-dotenv
+rapidfuzz
+pypdf
+pillow
+neo4j>=6.4,<7
+pytest

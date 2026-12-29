@@ -1,0 +1,8 @@
+case,edge_id,source_id,target_id,relation_type,relation_minor,latest_src_year,found_on
+의미상 관계 중복,mock0000000000000101,MOCKA:CHIP,MOCKA:PHON,SUPPLY,Supplier,2026,both
+edge_id 중복,mock0000000000000004,MOCKA:CHIP,MOCKA:AUTO,SUPPLY,Supplier,2026,both
+대칭 관계 역방향 중복,mock0000000000000102,MOCKA:AUTO,MOCKA:PHON,COMPETITION,Competitor,2025,dst_page
+존재하지 않는 기업 참조,mock0000000000000103,MOCKA:CHIP,MOCKB:GHOST,LICENSING,Licensor,2025,src_page
+Self-loop,mock0000000000000104,MOCKA:BANK,MOCKA:BANK,FINANCING,Creditor,2025,both
+허용되지 않은 relation_type,mock0000000000000105,MOCKA:CHIP,MOCKA:BANK,OWNERSHIP,Owner,2025,both
+허용되지 않은 found_on,mock0000000000000106,MOCKA:CHIP,MOCKA:BANK,SUPPLY,Supplier,2025,2

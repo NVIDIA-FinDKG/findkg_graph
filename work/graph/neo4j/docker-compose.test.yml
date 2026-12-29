@@ -1,0 +1,20 @@
+# 통합 테스트 전용 Neo4j. 실제 데이터용 컨테이너, 포트, 볼륨과 완전히 분리되어 있어요.
+# 데이터를 메모리(tmpfs)에만 두므로 컨테이너를 끄면 사라져요.
+name: marketripple-graph-test
+services:
+  neo4j-test:
+    image: neo4j:5.26-community
+    container_name: marketripple-neo4j-test
+    environment:
+      NEO4J_AUTH: none                       # 비밀번호 없음. 실제 DB는 비밀번호가 필요해 실수로 연결되지 않음
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    ports:
+      - "127.0.0.1:7688:7687"
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
