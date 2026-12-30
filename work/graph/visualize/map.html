@@ -1,0 +1,578 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinDKG · 기업 관계망</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#080e1b;color:#eef4ff;font:14px "Segoe UI","Malgun Gothic",sans-serif;overflow:hidden}
+header{height:60px;background:#101828;border-bottom:1px solid #243047;padding:0 20px;display:flex;align-items:center;gap:10px;position:relative;z-index:5}
+header b{font-size:21px;letter-spacing:-.7px}header b span{color:#61dfce}
+small,p{color:#a1b2cc;line-height:1.6}small{font-size:12px}header>small{margin-right:auto}
+input,button{font:inherit;color:inherit;background:#172238;border:1px solid #30405a;border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover:not(:disabled),button.on{border-color:#67dac8;color:#67dac8}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid #67dac8;outline-offset:1px}
+.pop{position:relative}.menu{position:absolute;right:0;top:44px;width:290px;background:#172238;border:1px solid #30405a;border-radius:9px;box-shadow:0 15px 45px #0008;padding:6px}
+#search{width:250px}.menu button{display:block;width:100%;text-align:left;font-size:13px;background:none;border-color:transparent;padding:7px 8px}
+#matches{padding:6px}#matches:empty{display:none}
+#types .line{display:flex;align-items:center}#types label{flex:1;display:flex;gap:8px;align-items:center;padding:6px 8px;cursor:pointer;font-size:13px}
+#types label small{margin-left:auto}#types .line button{width:auto;font-size:12px;padding:4px 7px;color:#a1b2cc}#types input{accent-color:#61dfce}
+main{height:calc(100dvh - 60px);display:grid;grid-template-columns:minmax(0,1fr) 320px}
+section{position:relative;background:radial-gradient(ellipse,#122039,transparent 72%);overflow:hidden}
+#view{display:block;touch-action:none;cursor:grab;width:100%;height:100%}
+aside{background:#101828;border-left:1px solid #243047;padding:18px;overflow:auto}
+h2{margin:4px 0;font-size:18px;overflow-wrap:anywhere}h3{font-size:13px;margin:16px 0 6px;color:#c9d6ea;font-weight:600}p{margin:4px 0 12px;font-size:13px}
+#stats,#hint,#tools,#tip,#banner{position:absolute}
+#stats{top:10px;left:10px;padding:6px 10px;border-radius:8px;background:#0b1322d9;pointer-events:none}#stats strong{font-size:20px;font-weight:550;margin-right:3px}#stats div{font-size:12px;color:#a1b2cc;margin-top:3px}
+#hint{bottom:12px;left:10px;padding:5px 10px;border-radius:8px;background:#0b1322d9;font-size:12px;color:#a1b2cc;pointer-events:none}#tools{bottom:14px;right:16px;display:flex;gap:6px}
+#banner{top:14px;left:50%;transform:translateX(-50%);background:#1b2c46;border:1px solid #67dac8;border-radius:9px;padding:8px 10px 8px 14px;display:flex;gap:12px;align-items:center;font-size:13px;white-space:nowrap}#banner button{padding:4px 9px;font-size:12px}
+#tip{padding:8px 12px;background:#1b2c46;border:1px solid #445977;pointer-events:none;border-radius:8px;max-width:280px;font-size:13px}
+.item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:1px solid transparent;padding:5px 3px;font-size:13px}
+.item small{margin-left:auto}i{width:9px;height:9px;border-radius:50%;flex:none}
+hr{border:0;border-top:1px solid #2b384d;margin:16px 0}
+.dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.dirs button{padding:6px 4px;font-size:12px;text-align:center;border-color:currentColor;color:var(--c)}.dirs button.off{opacity:.4;border-style:dashed}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.acts button{font-size:12px;padding:6px 9px}
+.list{max-height:46vh;overflow:auto;border-top:1px solid #243047}.nb{border-bottom:1px solid #1d2940;padding:6px 0;content-visibility:auto;contain-intrinsic-size:auto 58px}
+.nb .top{display:flex;gap:4px}.nb .top button{background:none;border-color:transparent;padding:3px;font-size:13px}.nb .go{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.nb .more{flex:none;color:#a1b2cc;font-size:12px}.rel{font-size:12px;padding:1px 3px;color:var(--c)}.rel span{color:#a1b2cc}
+.warn{color:#ffd27d;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr) 240px}header>small,#hint{display:none}header{padding:0 10px}#search{width:150px}header b{margin-right:auto}aside{padding:12px}}
+</style>
+<header><b>Fin<span>DKG</span></b><small>기업 관계망</small>
+<button id="cq">CQ 결과 열기</button><input id="cqfile" type="file" accept=".json,application/json" multiple hidden>
+<div class="pop"><button id="typebtn" aria-expanded="false"></button><div id="types" class="menu" hidden></div></div>
+<div class="pop"><input id="search" placeholder="기업명 · 티커 검색" autocomplete="off" aria-label="기업 검색"><div id="matches" class="menu"></div></div></header>
+<main><section><canvas id="view"></canvas><div id="stats"></div><div id="banner" hidden></div><div id="tip" hidden></div>
+<div id="hint"></div>
+<div id="tools"><button id="minus" aria-label="축소">−</button><button id="plus" aria-label="확대">＋</button><button id="reset">전체 보기</button></div></section>
+<aside><div id="panel"></div><hr><h3>산업군 (GICS)</h3><div id="legend"></div></aside></main>
+<script>/*D3FORCE*/</script>
+<script>
+// N: [티커, 기업명, 산업군, 국가, x, y]   E: [출발, 도착, 대분류, 소분류]
+const [N,E]=/*GRAPH*/null;
+
+/* ---------- 설정 ---------- */
+const LOCAL_MAX=150;      // 이 이웃 수까지만 로컬 재배치 허용
+const EXPAND_MAX=40;      // 확장 한 번에 추가하는 최대 기업 수
+const PATH_MAX=30;        // 화면에 표시하는 최단 경로 수
+const COLOR={in:'#4f97ff',out:'#ffa24d',sym:'#b88cff',flow:'#d5e2f5'};
+const DIRS=[['in','←','유입'],['out','→','유출'],['sym','↔','대칭']];
+const PALETTE=['#62daca','#ba9cff','#66aaff','#ffac80','#ff7898','#ffe187','#90df89','#72d7ff','#e898ef','#f69253','#abbaff'];
+const FONT='"Segoe UI","Malgun Gothic",sans-serif';
+
+/* ---------- 데이터 색인 ---------- */
+const $=s=>document.querySelector(s),fmt=n=>n.toLocaleString('en-US');
+const symmetric=t=>t==='COMPETITION'||t==='PARTNERSHIP';
+const byTicker=new Map(N.map((n,i)=>[n[0].toUpperCase(),i]));
+const inc=N.map(()=>[]);
+E.forEach((e,j)=>{inc[e[0]].push(j);inc[e[1]].push(j)});
+const other=(j,i)=>E[j][0]===i?E[j][1]:E[j][0];
+const dirOf=(j,i)=>symmetric(E[j][2])?'sym':E[j][0]===i?'out':'in';
+const typeCount=new Map(),sectorCount=new Map(),color=new Map();
+for(const e of E)typeCount.set(e[2],(typeCount.get(e[2])||0)+1);
+for(const n of N)sectorCount.set(n[2],(sectorCount.get(n[2])||0)+1);
+const sectors=[...sectorCount].sort((a,b)=>b[1]-a[1]);
+sectors.forEach(([s],i)=>color.set(s,PALETTE[i%PALETTE.length]));
+const short=N.map(n=>{
+ const s=n[1].replace(/[,\s]+(Incorporated|Inc|Corporation|Corp|Company|Co|Limited|Ltd|plc|S\.A|N\.V|AG|SE|Holdings|Group)\b\.?/gi,'').trim()||n[1];
+ return s.replace(/\s+(and|&)$/i,'').length>20?s.slice(0,19)+'…':s.replace(/\s+(and|&)$/i,'')
+});
+
+/* ---------- 상태 ---------- */
+const types=new Set(typeCount.keys()),dirs=new Set(['in','out','sym']);
+let active=[],degree=new Uint32Array(N.length),order=[];
+let mode='map';           // map | focus | path | cq
+let focus=-1,expanded=[],sector='',local=false,localPos=null;
+let path=null,pathFrom=-1,directed=false,cqs=[],cqAt=0;
+let scene=null,hover=-1,savedView=null;
+let w=0,h=0,dpr=1,k=.15,x=0,y=0,frame=0,flight=null,drag=null,settleTimer=0,visible=0,arrows=[];
+
+const X=i=>(localPos?localPos.get(i)[0]:N[i][4])*k+x;
+const Y=i=>(localPos?localPos.get(i)[1]:N[i][5])*k+y;
+const radius=i=>(1+Math.min(5.5,Math.sqrt(degree[i])*.17))*Math.min(2.4,Math.sqrt(k*6+.4));
+
+function applyFilter(){
+ active=[];degree=new Uint32Array(N.length);
+ E.forEach((e,j)=>{if(types.has(e[2])){active.push(j);degree[e[0]]++;degree[e[1]]++}});
+ order=N.map((_,i)=>i).filter(i=>degree[i]).sort((a,b)=>degree[b]-degree[a]);
+}
+
+/* ---------- 장면: 강조할 기업과 관계 ---------- */
+// 같은 기업쌍의 관계를 곡선 여러 개로 나눈다. merge면 방향이 같은 관계를 한 선으로 묶는다.
+function lanes(edges,tone,merge){
+ const pairs=new Map();
+ for(const j of edges){
+  const [a,b,t]=E[j],lo=Math.min(a,b),key=lo*N.length+Math.max(a,b);
+  if(!pairs.has(key))pairs.set(key,new Map());
+  const kind=symmetric(t)?'sym':a===lo?'f':'r',group=merge?kind:j,m=pairs.get(key);
+  if(m.has(group))m.get(group).count++;
+  else m.set(group,{a,b,both:kind==='sym',tone:tone(j),count:1,offset:0})
+ }
+ const out=[];
+ for(const m of pairs.values()){
+  let i=-(m.size-1)/2;
+  for(const l of m.values()){l.offset=i++*(l.a<l.b?1:-1);out.push(l)}
+ }
+ return out
+}
+function innerEdges(nodes,hot){
+ const skip=new Set(hot),out=[];
+ for(const i of nodes)for(const j of inc[i])if(E[j][0]===i&&nodes.has(E[j][1])&&types.has(E[j][2])&&!skip.has(j))out.push(j);
+ return out
+}
+function neutral(j){return symmetric(E[j][2])?COLOR.sym:COLOR.flow}
+function buildScene(){
+ scene=null;
+ if(mode==='focus'){
+  const all=inc[focus].filter(j=>types.has(E[j][2])),hot=all.filter(j=>dirs.has(dirOf(j,focus)));
+  const nodes=new Set([focus]);for(const j of hot)nodes.add(other(j,focus));
+  const neighbors=nodes.size-1,total=new Set(all.map(j=>other(j,focus))).size;
+  const extra=[];expanded=expanded.filter(e=>nodes.has(e.id)||expanded.some(p=>p!==e&&p.added?.includes(e.id)));
+  for(const item of expanded){
+   if(!nodes.has(item.id))continue;
+   const links=inc[item.id].filter(j=>types.has(E[j][2]));
+   const fresh=[...new Set(links.map(j=>other(j,item.id)))].filter(i=>!nodes.has(i)).sort((a,b)=>degree[b]-degree[a]);
+   item.total=fresh.length;item.added=fresh.slice(0,EXPAND_MAX);
+   const add=new Set(item.added);item.added.forEach(i=>nodes.add(i));
+   for(const j of links)if(add.has(other(j,item.id)))extra.push(j)
+  }
+  const merge=nodes.size>LOCAL_MAX+1;
+  scene={nodes,centers:new Set([focus,...expanded.map(e=>e.id)]),hotEdges:hot,neighbors,total,merge,
+   hot:[...lanes(hot,j=>COLOR[dirOf(j,focus)],merge),...lanes(extra,neutral,merge)],
+   inner:innerEdges(nodes,[...hot,...extra])}
+ }else if(mode==='path'&&path){
+  const nodes=new Set([path.from,path.to,...path.routes.flat()]),pairs=new Set();
+  for(const r of path.routes)for(let i=1;i<r.length;i++)pairs.add(r[i-1]+'>'+r[i]);
+  const hot=[];
+  for(const p of pairs){const [a,b]=p.split('>').map(Number);hot.push(...between(a,b,path.directed))}
+  scene={nodes,centers:new Set([path.from,path.to]),hotEdges:hot,merge:false,hot:lanes([...new Set(hot)],neutral,false),inner:[]}
+ }else if(mode==='cq'&&cqs.length){
+  const c=cqs[cqAt];
+  scene={nodes:new Set(c.nodes),centers:new Set(c.focus),hotEdges:c.edges,merge:c.edges.length>400,hot:lanes(c.edges,neutral,c.edges.length>400),inner:[]}
+ }
+ if(scene)scene.order=[...scene.nodes].sort((a,b)=>scene.centers.has(b)-scene.centers.has(a)||degree[b]-degree[a]);
+ localPos=null;
+ if(local&&canLocal())localPos=localLayout();else local=false
+}
+const canLocal=()=>typeof d3!=='undefined'&&scene&&scene.nodes.size>2&&scene.nodes.size<=LOCAL_MAX+1+Math.min(3,expanded.length)*EXPAND_MAX;
+function localLayout(){
+ const root=mode==='focus'?focus:-1,ids=scene.order,at=new Map(ids.map((v,i)=>[v,i]));
+ const cx=ids.reduce((s,i)=>s+N[i][4],0)/ids.length,cy=ids.reduce((s,i)=>s+N[i][5],0)/ids.length;
+ const ox=root<0?cx:N[root][4],oy=root<0?cy:N[root][5];
+ const nodes=ids.map(i=>({x:(N[i][4]-ox)*.5,y:(N[i][5]-oy)*.5}));
+ if(root>=0){const r=nodes[at.get(root)];r.fx=0;r.fy=0}
+ // 중심에서 나가는 선은 빼고 계산해야 이웃끼리의 군집이 드러난다.
+ const seen=new Set(),links=[];
+ for(const l of [...scene.hot,...scene.inner.map(j=>({a:E[j][0],b:E[j][1]}))]){
+  if(l.a===root||l.b===root)continue;
+  const key=Math.min(l.a,l.b)+'-'+Math.max(l.a,l.b);if(seen.has(key))continue;seen.add(key);
+  links.push({source:at.get(l.a),target:at.get(l.b)})
+ }
+ const pull=.5/Math.max(1,Math.sqrt(links.length/ids.length));
+ const sim=d3.forceSimulation(nodes).stop()
+  .force('charge',d3.forceManyBody().strength(-170)).force('link',d3.forceLink(links).distance(60).strength(pull))
+  .force('x',d3.forceX().strength(.09)).force('y',d3.forceY().strength(.12)).force('collide',d3.forceCollide(20));
+ sim.tick(160);
+ return new Map(ids.map((id,i)=>[id,[nodes[i].x,nodes[i].y]]))
+}
+
+/* ---------- 시점 이동 ---------- */
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function fly(to,instant){
+ clearTimeout(settleTimer);
+ if(instant||reduced.matches){flight=null;({k,x,y}=to);settle();return}
+ const from={k,cx:(w/2-x)/k,cy:(h/2-y)/k},end={k:to.k,cx:(w/2-to.x)/to.k,cy:(h/2-to.y)/to.k};
+ flight={from,end,t:performance.now()};queue()
+}
+function step(){
+ const p=Math.min(1,(performance.now()-flight.t)/480),q=1-Math.pow(1-p,3),{from:a,end:b}=flight;
+ k=a.k*Math.pow(b.k/a.k,q);
+ // 배율에 맞춰 중심을 옮겨야 목표 지점이 화면 밖으로 튀지 않는다.
+ const r=Math.abs(b.k-a.k)<1e-6?q:(1/a.k-1/k)/(1/a.k-1/b.k);
+ x=w/2-(a.cx+(b.cx-a.cx)*r)*k;y=h/2-(a.cy+(b.cy-a.cy)*r)*k;
+ if(p===1){flight=null;settle()}
+}
+const fullView=()=>{const z=Math.min(w,h)/4700;return {k:z,x:w/2,y:h/2}};
+function sceneView(){
+ const px=i=>localPos?localPos.get(i)[0]:N[i][4],py=i=>localPos?localPos.get(i)[1]:N[i][5];
+ const cut=localPos||scene.nodes.size<20?0:.05,at=(v,q)=>v[Math.round((v.length-1)*q)];
+ const xs=[...scene.nodes].map(px).sort((a,b)=>a-b),ys=[...scene.nodes].map(py).sort((a,b)=>a-b);
+ let x0=at(xs,cut),x1=at(xs,1-cut),y0=at(ys,cut),y1=at(ys,1-cut);
+ for(const c of scene.centers){x0=Math.min(x0,px(c));x1=Math.max(x1,px(c));y0=Math.min(y0,py(c));y1=Math.max(y1,py(c))}
+ const z=Math.max(.12,Math.min(2.2,(w-200)/Math.max(80,x1-x0),(h-150)/Math.max(80,y1-y0)));
+ return {k:z,x:w/2-(x0+x1)/2*z,y:h/2+8-(y0+y1)/2*z}
+}
+
+/* ---------- 배경 레이어: 한 번 그려 두고 이동 중에는 이미지로 재사용 ---------- */
+const MARGIN=.2;
+let near=null,far=null,job=0,renewing=false;
+function paintBase(view,done){
+ const id=++job,sc=Math.min(dpr,1.5),W=w*(1+2*MARGIN),H=h*(1+2*MARGIN),cv=document.createElement('canvas');
+ cv.width=W*sc;cv.height=H*sc;const c=cv.getContext('2d');c.scale(sc,sc);
+ const z=view.k,ox=view.x+w*MARGIN,oy=view.y+h*MARGIN;
+ const px=i=>N[i][4]*z+ox,py=i=>N[i][5]*z+oy,inside=(u,v)=>u>=0&&v>=0&&u<=W&&v<=H;
+ const close=z>=.7;      // 가까이 보면 화면 안 기업과 이어진 관계만 그린다
+ const density=Math.min(4,Math.sqrt(E.length/Math.max(1,active.length)));
+ const alpha=Math.min(.4,(sector?.045:.055)*density*(z<.35?1:.75));
+ let at=0;
+ function edges(){
+  if(id!==job)return;
+  const start=performance.now();
+  while(at<active.length&&performance.now()-start<9){
+   c.strokeStyle='rgba(134,186,255,'+alpha+')';c.lineWidth=.65;c.beginPath();
+   for(const stop=Math.min(active.length,at+700);at<stop;at++){
+    const [a,b]=E[active[at]];if(sector&&N[a][2]!==sector&&N[b][2]!==sector)continue;
+    const u=px(a),v=py(a),r=px(b),s=py(b);
+    if(close?!inside(u,v)&&!inside(r,s):Math.max(u,r)<0||Math.min(u,r)>W||Math.max(v,s)<0||Math.min(v,s)>H)continue;
+    c.moveTo(u,v);c.lineTo(r,s)
+   }
+   c.stroke()
+  }
+  if(at<active.length){setTimeout(edges);return}
+  const grow=Math.min(2.4,Math.sqrt(z*6+.4));
+  for(let q=order.length-1;q>=0;q--){
+   const i=order[q],u=px(i),v=py(i);if(u<-15||v<-15||u>W+15||v>H+15)continue;
+   const lit=!sector||N[i][2]===sector;c.fillStyle=lit?color.get(N[i][2]):'#293852';
+   c.beginPath();c.arc(u,v,lit?(1+Math.min(5.5,Math.sqrt(degree[i])*.17))*grow:1.2,0,7);c.fill()
+  }
+  done({cv,k:z,x:ox,y:oy,W,H})
+ }
+ edges()
+}
+function place(l){const s=k/l.k;return {s,left:x-l.x*s,top:y-l.y*s,W:l.W*s,H:l.H*s}}
+const covers=p=>p.left<=0&&p.top<=0&&p.left+p.W>=w&&p.top+p.H>=h;
+function drawBase(alpha){
+ let l=near;if(l&&!covers(place(l))&&far)l=far;l=l||far;if(!l)return;
+ const p=place(l);ctx.globalAlpha=alpha;ctx.drawImage(l.cv,p.left,p.top,p.W,p.H);ctx.globalAlpha=1
+}
+function refresh(){            // 필터·산업군·크기가 바뀌면 배경을 새로 만든다
+ renewing=true;near=null;
+ paintBase(fullView(),l=>{far=l;renewing=false;queue();settle()})
+}
+function settle(){             // 움직임이 멈춘 뒤 선명하게 다시 그린다
+ clearTimeout(settleTimer);
+ settleTimer=setTimeout(()=>{
+  measure();queue();
+  if(!localPos&&!renewing&&far&&!(near&&near.k===k&&covers(place(near)))&&Math.abs(k/far.k-1)>.01)paintBase({k,x,y},l=>{near=l;queue()})
+ },90);queue()
+}
+function measure(){
+ visible=0;arrows=[];const on=new Set();
+ for(const i of scene?scene.nodes:order){const u=X(i),v=Y(i);if(u>=0&&v>=0&&u<=w&&v<=h){if(i!==focus)visible++;if(!scene)on.add(i)}}
+ if(!scene&&k>=1.2&&on.size<700){
+  for(const i of on)for(const j of inc[i])if(E[j][0]===i&&on.has(E[j][1])&&types.has(E[j][2]))arrows.push(j);
+  arrows=arrows.length<=1500?lanes(arrows,neutral,true):[]
+ }
+ stats()
+}
+
+/* ---------- 그리기 ---------- */
+const canvas=$('#view'),ctx=canvas.getContext('2d');
+function queue(){if(!frame)frame=requestAnimationFrame(draw)}
+function edge(l,alpha,width,head){
+ const u=X(l.a),v=Y(l.a),r=X(l.b),s=Y(l.b),dx=r-u,dy=s-v,len=Math.hypot(dx,dy);if(len<3)return;
+ const bend=l.offset*Math.min(26,Math.max(9,len*.09))*2,mx=(u+r)/2-dy/len*bend,my=(v+s)/2+dx/len*bend;
+ ctx.globalAlpha=alpha;ctx.strokeStyle=ctx.fillStyle=l.tone;ctx.lineWidth=width;
+ ctx.beginPath();ctx.moveTo(u,v);if(bend)ctx.quadraticCurveTo(mx,my,r,s);else ctx.lineTo(r,s);ctx.stroke();
+ if(!head||len<26)return;
+ const tri=(t,sign)=>{
+  const o=1-t,a=o*o*u+2*o*t*mx+t*t*r,b=o*o*v+2*o*t*my+t*t*s;
+  let tx=(o*(mx-u)+t*(r-mx))*sign,ty=(o*(my-v)+t*(s-my))*sign;const q=Math.hypot(tx,ty)||1;tx/=q;ty/=q;
+  ctx.beginPath();ctx.moveTo(a+tx*head*.5,b+ty*head*.5);
+  ctx.lineTo(a-tx*head*.5-ty*head*.45,b-ty*head*.5+tx*head*.45);ctx.lineTo(a-tx*head*.5+ty*head*.45,b-ty*head*.5-tx*head*.45);ctx.closePath();ctx.fill()
+ };
+ // 화살촉은 선이 몰리는 중심 기업에서 먼 쪽에 둔다.
+ const far=scene&&scene.centers.has(l.b)&&!scene.centers.has(l.a);
+ if(l.both){tri(.74,1);tri(.26,-1)}else tri(far?.3:.72,1)
+}
+function label(ids,limit,strong){
+ const boxes=[[0,0,300,64],[0,h-44,mode==='focus'?560:300,h],[w-230,h-60,w,h]],taken=boxes.length;ctx.textAlign='center';ctx.lineJoin='round';
+ for(const i of ids){
+  if(boxes.length-taken>=limit)break;
+  const u=X(i),v=Y(i);if(u<0||v<0||u>w||v>h)continue;
+  const big=strong(i);ctx.font=(big?'600 14px ':'11.5px ')+FONT;
+  const half=ctx.measureText(short[i]).width/2+4,top=v-radius(i)-(big?24:18),box=[u-half,top,u+half,top+(big?18:15)];
+  if(boxes.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]))continue;boxes.push(box);
+  ctx.strokeStyle='#080e1bdd';ctx.lineWidth=3.5;ctx.strokeText(short[i],u,box[3]-4);
+  ctx.fillStyle=big?'#fff':'#dfe9fb';ctx.fillText(short[i],u,box[3]-4)
+ }
+}
+function dot(i,extra=0){ctx.fillStyle=color.get(N[i][2]);ctx.beginPath();ctx.arc(X(i),Y(i),radius(i)+extra,0,7);ctx.fill()}
+function ring(i,style='#fff'){ctx.strokeStyle=style;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(i),Y(i),radius(i)+5.5,0,7);ctx.stroke()}
+function draw(){
+ frame=0;if(flight)step();
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.clearRect(0,0,w,h);
+ if(scene)drawScene();else drawMap();
+ ctx.globalAlpha=1;if(flight)queue()
+}
+function drawMap(){
+ const hovering=hover>=0&&!flight&&!drag;drawBase(hovering?.45:1);
+ if(hovering){
+  const js=inc[hover].filter(j=>types.has(E[j][2])),ls=lanes(js,j=>COLOR[dirOf(j,hover)],true),ends=new Set(js.map(j=>other(j,hover)));
+  for(const l of ls)edge(l,ls.length>300?.25:.5,1,k>.4?6:0);
+  ctx.globalAlpha=1;for(const i of ends)dot(i);dot(hover,1.5);ring(hover);label([hover],1,()=>true);return
+ }
+ if(!flight&&!drag){for(const l of arrows)edge(l,.32,.9,6);ctx.globalAlpha=1;if(arrows.length)for(const i of order){const u=X(i),v=Y(i);if(u>-9&&v>-9&&u<w+9&&v<h+9)dot(i)}}
+ const ids=sector?order.filter(i=>N[i][2]===sector):order;
+ label(ids,k<.25?16:k<.7?34:70,()=>false)
+}
+function drawScene(){
+ if(!localPos)drawBase(.2);
+ const hv=hover>=0&&scene.nodes.has(hover)&&!flight&&!drag?hover:-1,size=scene.nodes.size;
+ const base=size>800?.22:size>250?.38:size>100?.55:.75,head=size>800?0:size>250?6:8;
+ // 이웃끼리의 관계: 평소에는 아주 옅게, 마우스를 올린 기업만 진하게
+ if(scene.inner.length&&hv<0){
+  ctx.globalAlpha=Math.min(.3,5/Math.sqrt(scene.inner.length)*.6);ctx.strokeStyle='#9db4d6';ctx.lineWidth=.7;ctx.beginPath();
+  for(const j of scene.inner){const [a,b]=E[j];ctx.moveTo(X(a),Y(a));ctx.lineTo(X(b),Y(b))}ctx.stroke()
+ }
+ const linked=new Set([hv]);
+ for(const l of scene.hot){
+  const mine=l.a===hv||l.b===hv;if(mine){linked.add(l.a);linked.add(l.b)}
+  if(hv<0)edge(l,base,size>250?.9:1.3,head);else if(!mine)edge(l,.07,.8,0)
+ }
+ if(hv>=0){
+  if(!scene.centers.has(hv)||hv!==focus)for(const l of lanes(scene.inner.filter(j=>E[j][0]===hv||E[j][1]===hv),neutral,true)){linked.add(l.a);linked.add(l.b);edge(l,.6,1.1,7)}
+  for(const l of scene.hot)if(l.a===hv||l.b===hv)edge(l,Math.max(base,hv===focus?base:.95),hv===focus?1.2:2,Math.max(head,hv===focus?0:9))
+ }
+ for(let q=scene.order.length-1;q>=0;q--){const i=scene.order[q];ctx.globalAlpha=hv<0||linked.has(i)?1:.22;dot(i,scene.centers.has(i)?3:.8)}
+ ctx.globalAlpha=1;for(const i of scene.centers)ring(i,i===focus||mode!=='focus'?'#fff':'#9fb4d4');if(hv>=0)ring(hv,'#67dac8');
+ const ids=hv<0?scene.order:[hv,...scene.order.filter(i=>i!==hv&&linked.has(i))];
+ label(ids,90,i=>scene.centers.has(i)||i===hv)
+}
+
+/* ---------- 상태 전환 ---------- */
+function enter(next){if(mode==='map'&&!savedView)savedView=flight?null:{k,x,y};mode=next;hover=-1;$('#tip').hidden=true}
+function render(view){buildScene();panel();legend();measure();if(view)fly(view);else settle()}
+function show(){buildScene();panel();legend();stats();fly(sceneView());queue()}
+function pick(i){
+ clearSearch();
+ if(pathFrom>=0){const from=pathFrom;pathFrom=-1;banner();if(from!==i){findPath(from,i);return}}
+ enter('focus');const relight=sector;sector='';focus=i;expanded=[];path=null;local=false;if(relight)refresh();show()
+}
+function clear(){
+ if(mode==='map')return;
+ mode='map';focus=-1;expanded=[];path=null;local=false;pathFrom=-1;hover=-1;banner();
+ const back=savedView||fullView();savedView=null;render(back)
+}
+function expand(i){
+ if(mode!=='focus'||i===focus)return;
+ const at=expanded.findIndex(e=>e.id===i);if(at>=0)expanded.splice(at,1);else expanded.push({id:i});
+ hover=-1;const before=localPos;buildScene();panel();measure();if(before||localPos)fly(sceneView());else settle()
+}
+function refilter(){applyFilter();if(path)computePath();buildScene();panel();typeButton();refresh();measure()}
+
+/* ---------- 경로 찾기 ---------- */
+const between=(a,b,oneway)=>inc[a].filter(j=>other(j,a)===b&&types.has(E[j][2])&&(!oneway||dirOf(j,a)!=='in'));
+function findPath(from,to){enter('path');const relight=sector;sector='';focus=-1;expanded=[];local=false;path={from,to};computePath();if(relight)refresh();show()}
+function computePath(){
+ const {from,to}=path,dist=new Map([[from,0]]),prev=new Map(),ways=new Map([[from,1]]);let edgeSet=[from];
+ while(edgeSet.length&&!dist.has(to)){
+  const next=[];
+  for(const a of edgeSet){
+   const seen=new Set();
+   for(const j of inc[a]){
+    if(!types.has(E[j][2])||directed&&dirOf(j,a)==='in')continue;
+    const b=other(j,a);if(seen.has(b))continue;seen.add(b);
+    if(!dist.has(b)){dist.set(b,dist.get(a)+1);prev.set(b,[]);ways.set(b,0);next.push(b)}
+    if(dist.get(b)===dist.get(a)+1){prev.get(b).push(a);ways.set(b,ways.get(b)+ways.get(a))}
+   }
+  }
+  edgeSet=next
+ }
+ const routes=[];
+ (function walk(i,tail){
+  if(routes.length>=PATH_MAX)return;if(i===from){routes.push([from,...tail]);return}
+  for(const p of [...prev.get(i)].sort((a,b)=>degree[a]-degree[b]))walk(p,[i,...tail])
+ })(dist.has(to)?to:from,[]);
+ const found=dist.has(to);
+ Object.assign(path,{directed,routes:found?routes:[],count:found?ways.get(to):0,hops:found?dist.get(to):0})
+}
+
+/* ---------- CQ 결과 ---------- */
+// 형식은 README 참고. 그래프에 없는 기업이나 관계는 버리지 않고 화면에 알린다.
+function parseCQ(raw,file){
+ const list=Array.isArray(raw)?raw:Array.isArray(raw?.results)?raw.results:[raw];
+ return list.map((r,n)=>{
+  if(!r||typeof r!=='object')throw Error((n+1)+'번째 항목이 객체가 아니에요');
+  const nodes=new Set(),edges=new Set(),missing=[],id=t=>{
+   const i=byTicker.get(String(t).trim().toUpperCase());if(i===undefined){missing.push('기업 없음: '+t);return -1}nodes.add(i);return i};
+  const arr=(v,name)=>{if(v===undefined||v===null)return [];if(!Array.isArray(v))throw Error('"'+name+'"는 배열이어야 해요');return v};
+  const focusIds=arr(r.focus,'focus').map(id).filter(i=>i>=0);
+  arr(r.nodes,'nodes').forEach(id);
+  for(const e of arr(r.edges,'edges')){
+   const [s,t,type,minor]=Array.isArray(e)?e:[e.source??e.source_id,e.target??e.target_id,e.type??e.relation_type,e.minor??e.relation_minor];
+   const a=id(s),b=id(t);if(a<0||b<0)continue;
+   const hit=inc[a].filter(j=>other(j,a)===b&&(E[j][0]===a||symmetric(E[j][2]))&&(!type||E[j][2]===type)&&(!minor||E[j][3]===minor));
+   hit.forEach(j=>edges.add(j));if(!hit.length)missing.push('관계 없음: '+s+' → '+t+(type?' ('+type+(minor?' / '+minor:'')+')':''))
+  }
+  for(const p of arr(r.paths,'paths')){
+   const q=arr(p,'paths').map(id);
+   for(let i=1;i<q.length;i++){
+    if(q[i-1]<0||q[i]<0)continue;const hit=inc[q[i-1]].filter(j=>other(j,q[i-1])===q[i]);
+    hit.forEach(j=>edges.add(j));if(!hit.length)missing.push('관계 없음: '+p[i-1]+' – '+p[i])
+   }
+  }
+  return {id:String(r.id??file+' '+(n+1)),question:String(r.question??''),answer:r.answer==null?'':typeof r.answer==='string'?r.answer:JSON.stringify(r.answer),
+   focus:focusIds,nodes:[...nodes],edges:[...edges],missing:[...new Set(missing)]}
+ })
+}
+async function loadCQ(files){
+ const out=[],bad=[];
+ for(const f of files)try{out.push(...parseCQ(JSON.parse(await f.text()),f.name))}catch(e){bad.push(f.name+': '+e.message)}
+ if(bad.length)notice('읽지 못한 파일 · '+bad.join(' / '));
+ if(out.length){cqs=out;openCQ(0)}else if(!bad.length)notice('파일에 CQ 결과가 없어요')
+}
+function openCQ(i){enter('cq');const relight=sector;sector='';cqAt=(i+cqs.length)%cqs.length;focus=-1;expanded=[];path=null;local=false;if(relight)refresh();
+ if(cqs[cqAt].nodes.length)show();else{buildScene();panel();legend();measure();settle()}}
+
+/* ---------- 화면 요소 ---------- */
+const el=(parent,tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e};
+const btn=(parent,text,fn,cls)=>{const b=el(parent,'button',text,cls);b.type='button';b.onclick=fn;return b};
+const dotEl=(b,c)=>{const i=document.createElement('i');i.style.background=c;b.prepend(i)};
+let noteTimer=0;
+function notice(t){clearTimeout(noteTimer);const b=$('#banner');b.replaceChildren();b.hidden=false;el(b,'span',t);btn(b,'닫기',banner);noteTimer=setTimeout(banner,9000)}
+function banner(){
+ clearTimeout(noteTimer);const b=$('#banner');b.replaceChildren();b.hidden=pathFrom<0;
+ if(pathFrom>=0){el(b,'span',short[pathFrom]+'에서 도착할 기업을 검색하거나 클릭하세요');btn(b,'취소',()=>{pathFrom=-1;banner()})}
+}
+function stats(){
+ const s=$('#stats');s.replaceChildren();
+ const big=(n,t)=>{el(s,'strong',fmt(n));s.append(t+'　')};
+ if(mode==='map'){
+  big(order.length,'기업');big(active.length,'관계');el(s,'div','현재 화면에 보이는 기업 '+fmt(visible)+'개');
+ }else if(mode==='focus'){
+  big(scene.neighbors,'이웃');big(scene.hotEdges.length,'관계');
+  const more=scene.nodes.size-1-scene.neighbors;
+  el(s,'div','표시 대상 '+fmt(scene.neighbors)+' / 전체 이웃 '+fmt(scene.total)+(more?' · 확장으로 추가 '+fmt(more):'')+' · 현재 화면 안 '+fmt(visible)+'개')
+ }else if(mode==='path'){big(path.hops,'단계');big(path.count,'최단 경로');el(s,'div','표시 '+fmt(path.routes.length)+' / 전체 '+fmt(path.count)+'개 경로')}
+ else{big(scene.nodes.size,'기업');big(scene.hotEdges.length,'관계');el(s,'div','CQ '+(cqAt+1)+' / '+cqs.length)}
+ $('#hint').textContent=mode==='map'?'휠로 확대 · 드래그로 이동 · 기업을 클릭해 관계 보기':mode==='focus'?'이웃에 마우스를 올리면 이웃끼리의 관계 표시 · Shift+클릭으로 확장 · 빈 곳 클릭이나 Esc로 돌아가기':'빈 곳 클릭이나 Esc로 돌아가기'
+}
+function relations(parent,edges,i){
+ for(const j of edges){
+  const d=dirOf(j,i),r=el(parent,'div',DIRS.find(a=>a[0]===d)[1]+' '+E[j][3]+' ','rel');r.style.setProperty('--c',COLOR[d]);el(r,'span',E[j][2])
+ }
+}
+function localButton(parent){
+ const n=scene.nodes.size-1,b=btn(parent,local?'지도 위치로 보기':'가까이 재배치',()=>{local=!local;show()},local?'on':'');
+ if(!canLocal()){b.disabled=true;b.title=typeof d3==='undefined'?'d3-force가 포함되지 않았어요':n>LOCAL_MAX?'표시 기업이 '+LOCAL_MAX+'개 이하일 때 쓸 수 있어요. 필터로 줄여 보세요.':'표시할 기업이 너무 적어요'}
+ if(n>LOCAL_MAX&&!canLocal())el(parent,'small','재배치는 '+LOCAL_MAX+'개 이하에서 가능해요')
+}
+function panel(){
+ const p=$('#panel');p.replaceChildren();p.parentElement.scrollTop=0;
+ if(mode==='map'){
+  el(p,'h2',sector||'전체 기업 관계망');
+  el(p,'p','점의 크기는 켜 둔 유형의 관계 수, 색은 산업군이에요. 선의 길이와 굵기는 거래 규모나 관계 강도를 뜻하지 않아요.');
+  if(cqs.length)btn(el(p,'div',undefined,'acts'),'CQ 결과로 돌아가기',()=>openCQ(cqAt));
+  el(p,'h3','관계가 많은 기업');
+  order.filter(i=>!sector||N[i][2]===sector).slice(0,6).forEach(i=>el(btn(p,N[i][1],()=>pick(i),'item'),'small',fmt(degree[i])));return
+ }
+ if(mode==='focus'){
+  const n=N[focus],all=inc[focus].filter(j=>types.has(E[j][2]));
+  el(p,'small',n[0]);el(p,'h2',n[1]);el(p,'p',n[2]+' · '+n[3]);
+  const box=el(p,'div',undefined,'dirs');
+  for(const [d,mark,name] of DIRS){
+   const b=btn(box,mark+' '+name+' '+fmt(all.filter(j=>dirOf(j,focus)===d).length),()=>{dirs.has(d)?dirs.delete(d):dirs.add(d);buildScene();panel();measure();if(localPos)fly(sceneView());else settle()},dirs.has(d)?'':'off');
+   b.style.setProperty('--c',COLOR[d]);b.setAttribute('aria-pressed',dirs.has(d))
+  }
+  const acts=el(p,'div',undefined,'acts');btn(acts,'다른 기업까지 경로',()=>{pathFrom=focus;banner();$('#search').focus()});localButton(acts);
+  if(scene.merge)el(p,'p','표시 기업이 많아 같은 방향의 관계는 한 선으로 묶었어요. 아래 목록에는 모든 관계가 있어요.').style.marginTop='8px';
+  if(expanded.length){
+   el(p,'h3','확장한 기업');
+   for(const e of expanded)el(btn(p,short[e.id]+' 접기',()=>expand(e.id),'item'),'small',fmt(e.added?.length||0)+' / '+fmt(e.total||0)+'개 추가')
+  }
+  const groups=new Map();for(const j of scene.hotEdges){const i=other(j,focus);if(!groups.has(i))groups.set(i,[]);groups.get(i).push(j)}
+  el(p,'h3','이웃 기업 '+fmt(groups.size)+'개 · 관계 '+fmt(scene.hotEdges.length)+'건');
+  const list=el(p,'div',undefined,'list');
+  for(const [i,js] of [...groups].sort((a,b)=>b[1].length-a[1].length||degree[b[0]]-degree[a[0]])){
+   const row=el(list,'div',undefined,'nb'),top=el(row,'div',undefined,'top');
+   const go=btn(top,N[i][1],()=>pick(i),'go');go.title=N[i][0]+' · '+N[i][2];
+   const open=expanded.some(e=>e.id===i);btn(top,open?'접기':'확장',()=>expand(i),'more');
+   relations(row,js,focus);row.onmouseenter=()=>{hover=i;queue()};row.onmouseleave=()=>{hover=-1;queue()}
+  }
+  if(!groups.size)el(list,'p','켜 둔 유형과 방향에 해당하는 관계가 없어요.')
+ }else if(mode==='path'){
+  el(p,'h2',short[path.from]+' → '+short[path.to]);
+  el(p,'p',path.count?'최단 '+path.hops+'단계, 경로 '+fmt(path.count)+'개'+(path.count>path.routes.length?' 중 '+path.routes.length+'개를 표시해요. 관계가 많은 대형 기업을 덜 거치는 경로를 우선해요.':'가 있어요.'):'켜 둔 관계 유형으로는 이어지지 않아요.');
+  const acts=el(p,'div',undefined,'acts');
+  btn(acts,'저장된 방향만 따라가기',()=>{directed=!directed;computePath();show()},directed?'on':'');
+  btn(acts,'출발·도착 바꾸기',()=>findPath(path.to,path.from));if(path.count)localButton(acts);
+  const list=el(p,'div',undefined,'list');list.style.marginTop='12px';
+  for(const r of path.routes){
+   const row=el(list,'div',undefined,'nb');
+   r.forEach((i,n)=>{if(n)relations(row,between(r[n-1],i,path.directed),r[n-1]);btn(row,N[i][1],()=>pick(i),'item')})
+  }
+ }else{
+  const c=cqs[cqAt];el(p,'small','CQ 결과 '+(cqAt+1)+' / '+cqs.length);el(p,'h2',c.id);if(c.question)el(p,'p',c.question);
+  if(c.answer){el(p,'h3','결과');el(p,'p',c.answer).style.whiteSpace='pre-wrap'}
+  const acts=el(p,'div',undefined,'acts');btn(acts,'이전',()=>openCQ(cqAt-1)).disabled=cqs.length<2;btn(acts,'다음',()=>openCQ(cqAt+1)).disabled=cqs.length<2;localButton(acts);
+  if(c.missing.length){el(p,'h3','그래프에서 찾지 못한 항목 '+c.missing.length+'개');for(const m of c.missing.slice(0,50))el(p,'div',m,'warn')}
+  el(p,'h3','기업 '+fmt(c.nodes.length)+'개 · 관계 '+fmt(c.edges.length)+'건');
+  const list=el(p,'div',undefined,'list');
+  for(const j of c.edges){const row=el(list,'div',undefined,'nb'),[a,b,t,m]=E[j];btn(row,N[a][1],()=>pick(a),'item');relations(row,[j],a);btn(row,N[b][1],()=>pick(b),'item')}
+  const used=new Set(c.edges.flatMap(j=>[E[j][0],E[j][1]]));for(const i of c.nodes)if(!used.has(i))btn(list,N[i][1],()=>pick(i),'item');
+  if(cqs.length>1){
+   el(p,'h3','전체 CQ');const all=el(p,'div',undefined,'list');all.style.maxHeight='30vh';
+   cqs.forEach((q,n)=>{const b=btn(all,q.id,()=>openCQ(n),'item'+(n===cqAt?' on':''));b.title=q.question;el(b,'small',q.missing.length?'누락 '+q.missing.length:fmt(q.nodes.length)+'개')})
+  }
+ }
+}
+for(const [s,count] of sectors){
+ const b=btn($('#legend'),s,()=>{const next=sector===s?'':s;if(mode!=='map'){mode='map';focus=-1;expanded=[];path=null;local=false;savedView=null;pathFrom=-1;banner();sector=next;refresh();render(fullView());return}sector=next;render();refresh()},'item');
+ b.dataset.s=s;dotEl(b,color.get(s));el(b,'small',fmt(count))
+}
+function legend(){for(const b of document.querySelectorAll('#legend button'))b.classList.toggle('on',b.dataset.s===sector)}
+function typeButton(){
+ $('#typebtn').textContent='관계 유형 '+types.size+' / '+typeCount.size;$('#typebtn').classList.toggle('on',types.size<typeCount.size);
+ for(const c of document.querySelectorAll('#types input'))c.checked=types.has(c.value)
+}
+btn($('#types'),'모두 켜기',()=>{for(const t of typeCount.keys())types.add(t);refilter()});
+for(const [t,count] of [...typeCount].sort((a,b)=>b[1]-a[1])){
+ const line=el($('#types'),'div',undefined,'line'),l=el(line,'label'),c=el(l,'input');c.type='checkbox';c.value=t;l.append(t);el(l,'small',fmt(count));
+ c.onchange=()=>{c.checked?types.add(t):types.delete(t);refilter()};btn(line,'이것만',()=>{types.clear();types.add(t);refilter()})
+}
+$('#typebtn').onclick=()=>{const m=$('#types');m.hidden=!m.hidden;$('#typebtn').setAttribute('aria-expanded',!m.hidden)};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop')){$('#types').hidden=true;$('#typebtn').setAttribute('aria-expanded',false);$('#matches').replaceChildren()}});
+
+/* ---------- 입력 ---------- */
+function clearSearch(){$('#search').value='';$('#matches').replaceChildren()}
+$('#search').oninput=()=>{
+ const q=$('#search').value.trim().toUpperCase(),m=$('#matches');m.replaceChildren();if(!q)return;
+ const score=n=>n[0].toUpperCase()===q||n[0].toUpperCase().endsWith(':'+q)?0:n[1].toUpperCase().startsWith(q)?1:n[0].toUpperCase().includes(q)?2:n[1].toUpperCase().includes(q)?3:4;
+ N.map((n,i)=>[i,score(n)]).filter(a=>a[1]<4).sort((a,b)=>a[1]-b[1]||degree[b[0]]-degree[a[0]]).slice(0,8).forEach(([i])=>{const b=btn(m,N[i][1]+' ',()=>pick(i));el(b,'small',N[i][0])});
+ if(!m.childElementCount)el(m,'small','검색 결과가 없어요')
+};
+$('#search').onkeydown=e=>{if(e.key==='Enter')$('#matches button')?.click();if(e.key==='Escape'){clearSearch();e.stopPropagation()}};
+document.onkeydown=e=>{if(e.key==='Escape'){if(!$('#types').hidden)$('#types').hidden=true;else if(pathFrom>=0){pathFrom=-1;banner()}else clear()}};
+function zoom(q,u=w/2,v=h/2){flight=null;const z=Math.max(.04,Math.min(12,k*q));x=u+(x-u)*z/k;y=v+(y-v)*z/k;k=z;settle()}
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
+function hit(e){
+ let best=1e9,id=-1;
+ for(const i of scene?scene.nodes:order){const d=Math.hypot(X(i)-e.offsetX,Y(i)-e.offsetY)-radius(i);if(d<6&&d<best){id=i;best=d}}
+ return id
+}
+canvas.onpointerdown=e=>{if(e.button)return;flight=null;drag=[e.offsetX,e.offsetY,x,y];canvas.setPointerCapture(e.pointerId);$('#tip').hidden=true};
+canvas.onpointermove=e=>{
+ if(drag){x=drag[2]+e.offsetX-drag[0];y=drag[3]+e.offsetY-drag[1];settle();return}
+ if(flight)return;
+ const i=hit(e),tip=$('#tip');canvas.style.cursor=i<0?'grab':'pointer';if(i!==hover){hover=i;queue()}
+ tip.hidden=i<0;if(i<0)return;
+ tip.textContent=N[i][1]+' ('+N[i][0]+') · '+N[i][2]+' · 관계 '+fmt(degree[i])+'건';
+ tip.style.left=Math.max(0,Math.min(w-290,e.offsetX+14))+'px';tip.style.top=Math.min(h-75,e.offsetY+14)+'px'
+};
+canvas.onpointerup=e=>{
+ const d=drag;drag=null;if(!d)return;
+ if(Math.hypot(e.offsetX-d[0],e.offsetY-d[1])>=4){settle();return}
+ const i=hit(e);if(i<0){if(pathFrom<0)clear()}else if(e.shiftKey&&mode==='focus')expand(i);else pick(i)
+};
+canvas.onpointercancel=()=>{drag=null;settle()};canvas.onpointerleave=()=>{$('#tip').hidden=true;if(hover>=0){hover=-1;queue()}};
+$('#plus').onclick=()=>zoom(1.6);$('#minus').onclick=()=>zoom(1/1.6);
+$('#reset').onclick=()=>{const dirty=sector||types.size<typeCount.size;for(const t of typeCount.keys())types.add(t);for(const d of DIRS)dirs.add(d[0]);
+ mode='map';focus=-1;expanded=[];path=null;local=false;pathFrom=-1;sector='';savedView=null;clearSearch();banner();
+ if(dirty){applyFilter();typeButton();refresh()}render(fullView())};
+$('#cq').onclick=()=>$('#cqfile').click();
+$('#cqfile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)loadCQ(f)};
+function resize(){
+ const cx=w?(w/2-x)/k:0,cy=w?(h/2-y)/k:0,first=!w;w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=w*dpr;canvas.height=h*dpr;if(first)({k,x,y}=fullView());else{x=w/2-cx*k;y=h/2-cy*k}
+ near=null;refresh();measure();queue()
+}
+applyFilter();typeButton();legend();panel();new ResizeObserver(resize).observe(canvas);
+</script></html>

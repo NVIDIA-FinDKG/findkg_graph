@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "id": "예시 1",
+      "question": "표시 형식 확인용 예시: 기업과 관계를 직접 지정",
+      "answer": "실제 CQ 결과가 아니에요.",
+      "focus": ["NASDAQGS:NVDA"],
+      "nodes": ["NASDAQGS:AMD"],
+      "edges": [
+        {"source": "NASDAQGS:NVDA", "target": "NASDAQGS:AMD", "type": "COMPETITION"}
+      ]
+    },
+    {
+      "id": "예시 2",
+      "question": "표시 형식 확인용 예시: 경로로 지정",
+      "paths": [["NASDAQGS:NVDA", "NASDAQGS:MSFT", "NASDAQGS:AMZN"]]
+    }
+  ]
+}
